@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Controlled Random Grid</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            background: #111;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="canvas"></canvas>
+
+    <script src="script.js"></script>
+</body>
+
+<script>
+    // Canvas setup
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Grid settings - fine grid so divisions are invisible
+    const cols = 40;
+    const rows = 30;
+    const cellW = canvas.width / cols;
+    const cellH = canvas.height / rows;
+
+    // Color palette (controlled randomness)
+    const colors = ["#ff4d4d", "#4dd2ff", "#ffe44d", "#a64dff"];
+
+    // Store all active animated shapes
+    let animations = [];
+
+    // Whether to show hint text
+    let showHint = true;
+    let hintAlpha = 1;
+
+    function randomChoice(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Click event
+    canvas.addEventListener("click", (e) => {
+        const x = e.clientX;
+        const y = e.clientY;
+
+        const col = Math.floor(x / cellW);
+        const row = Math.floor(y / cellH);
+
+        // Hide hint text
+        showHint = false;
+
+        // Create new animated shape
+        createAnimation(col, row);
+    });
+
+    function createAnimation(col, row) {
+        const centerX = col * cellW + cellW / 2;
+        const centerY = row * cellH + cellH / 2;
+
+        const initialSize = Math.random() * 40 + 20;
+        const color = randomChoice(colors);
+        const shape = Math.random() > 0.5 ? "circle" : "square";
+
+        animations.push({
+            x: centerX,
+            y: centerY,
+            size: initialSize,
+            maxSize: initialSize * 3, // Scale up to 3x
+            color: color,
+            shape: shape,
+            alpha: 1,
+            growing: true
+        });
+    }
+
+    function animate() {
+        // Clear canvas
+        ctx.fillStyle = '#111';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw hint text (if needed)
+        if (showHint && hintAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = hintAlpha;
+            ctx.fillStyle = '#fff';
+            ctx.font = '32px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Click Screen', canvas.width / 2, canvas.height / 2);
+            ctx.restore();
+        } else if (!showHint && hintAlpha > 0) {
+            // Fade out hint text
+            hintAlpha -= 0.05;
+        }
+
+        // Update and draw all animations
+        for (let i = animations.length - 1; i >= 0; i--) {
+            const anim = animations[i];
+
+            // Scale up effect
+            if (anim.growing) {
+                anim.size += 4;
+                if (anim.size >= anim.maxSize) {
+                    anim.growing = false;
+                }
+            }
+
+            // Fade out effect
+            anim.alpha -= 0.02;
+
+            // Draw shape
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, anim.alpha);
+            ctx.fillStyle = anim.color;
+
+            if (anim.shape === "circle") {
+                ctx.beginPath();
+                ctx.arc(anim.x, anim.y, anim.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillRect(
+                    anim.x - anim.size / 2,
+                    anim.y - anim.size / 2,
+                    anim.size,
+                    anim.size
+                );
+            }
+            ctx.restore();
+
+            // Remove finished animations
+            if (anim.alpha <= 0) {
+                animations.splice(i, 1);
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    // Start animation loop
+    animate();
+
+</script>
+
+</html>
